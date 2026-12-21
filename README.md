@@ -24,6 +24,8 @@
 | 3 | [performance/02-choreography-and-blocking.md](performance/02-choreography-and-blocking.md) | Партитура хореографии и мизансцен: сцена `4×3 м`, `Протокол А`/`Б`, приемы `T1`–`T7` и `Картина 1`–`Картина 4` |
 | 4 | [performance/03-costume-wig-prop-checklist.md](performance/03-costume-wig-prop-checklist.md) | Технический чеклист костюма (`C1`–`C5`), парика (`W1`–`W4`), зонта (`U1`–`U4`) и аварийной косметички |
 | 5 | [performance/04-rehearsal-schedule-dec21-jan15.md](performance/04-rehearsal-schedule-dec21-jan15.md) | 26-дневный график домашних репетиций (`21 декабря — 15 января`), буфер отдыха и шпаргалка дня выступления |
+| 6 | [docs/superpowers/specs/2026-12-21-zen-tan-rehearsal-trainer-design.md](docs/superpowers/specs/2026-12-21-zen-tan-rehearsal-trainer-design.md) | Дизайн-документ веб-тренажёра хореографии (зеркальный плеер, связки `~15с`, закрепление, полный прогон, GitHub Pages) |
+| 7 | [performance/05-veo-video-prompts.md](performance/05-veo-video-prompts.md) | Справочник Veo/Gemini-промптов `clip-01`–`clip-12` и инструкция, как положить клипы в `site/clips/` или привязать их локально в тренажёре |
 
 ## Проверка согласованности
 
