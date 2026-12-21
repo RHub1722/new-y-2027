@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070b14">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="description" content="Зеркальный тренажёр хореографии 『怎叹』 с тканевым зонтом: связки ~15 с, закрепление, полный прогон 02:05.">
+  <title>『怎叹』 — зеркальный тренажёр</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%98%82%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#controls">К управлению</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">☂</span>
+      <div>
+        <h1>『怎叹』 <span class="brand-sub">зеркальный тренажёр</span></h1>
+        <p class="brand-meta">00:00–02:05 · сцена 4×3 м · один зонт 绸布伞</p>
+      </div>
+    </div>
+    <div class="progress" aria-live="polite">
+      <div class="progress-text" id="progressText">0 / 8 связок освоено</div>
+      <div class="progress-track" role="progressbar" aria-label="Освоено связок" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0" id="progressBar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+    <button type="button" class="btn btn-ghost" id="openMediaBtn">📁 Медиа</button>
+  </header>
+
+  <nav class="modes" role="tablist" aria-label="Режим тренировки">
+    <button type="button" role="tab" class="mode-tab" data-mode="segments" aria-selected="true">1. Связки ~15с</button>
+    <button type="button" role="tab" class="mode-tab" data-mode="consolidate" aria-selected="false">2. Закрепление</button>
+    <button type="button" role="tab" class="mode-tab" data-mode="fullrun" aria-selected="false">3. Полный прогон 02:05</button>
+    <button type="button" role="tab" class="mode-tab" data-mode="drills" aria-selected="false">4. Техника T1–T7</button>
+  </nav>
+
+  <main class="layout">
+    <section class="player-col" aria-label="Плеер">
+      <div class="player">
+        <div class="stage-frame" id="stageFrame">
+          <video id="video" class="is-mirrored" playsinline muted loop preload="metadata" disablepictureinpicture></video>
+
+          <div class="fallback" id="fallback" hidden>
+            <svg class="silhouette" viewBox="0 0 200 220" aria-hidden="true">
+              <defs>
+                <radialGradient id="spot" cx="50%" cy="30%" r="70%">
+                  <stop offset="0%" stop-color="#cfe8ff" stop-opacity=".35"/>
+                  <stop offset="100%" stop-color="#cfe8ff" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+              <ellipse cx="100" cy="120" rx="95" ry="100" fill="url(#spot)"/>
+              <g class="sil-umbrella">
+                <path d="M118 40 Q150 8 188 32 Q160 34 118 40 Z" fill="#cfe8ff" opacity=".9"/>
+                <line x1="153" y1="26" x2="126" y2="92" stroke="#f5f9ff" stroke-width="2.5"/>
+                <g stroke="#9fd3ff" stroke-width="1.5">
+                  <line x1="122" y1="40" x2="122" y2="50"/><line x1="140" y1="37" x2="140" y2="47"/>
+                  <line x1="158" y1="35" x2="158" y2="45"/><line x1="176" y1="33" x2="176" y2="43"/>
+                </g>
+              </g>
+              <g class="sil-body" fill="#f5f9ff">
+                <circle cx="96" cy="62" r="11"/>
+                <path d="M84 60 Q80 110 74 150 L88 150 Q90 100 92 72 Z" fill="#1b2638"/>
+                <path d="M86 78 Q96 72 106 78 L124 92 L120 98 L106 90 L116 200 L76 200 L86 90 L58 120 L52 114 Z"/>
+                <path class="sil-sleeve" d="M86 84 Q50 110 40 150 Q62 136 82 104 Z" opacity=".75"/>
+              </g>
+              <line x1="20" y1="204" x2="180" y2="204" stroke="#9fd3ff" stroke-opacity=".4" stroke-width="2"/>
+            </svg>
+            <div class="fallback-body">
+              <p class="fallback-kicker" id="fallbackKicker">Видео ещё не подключено</p>
+              <h2 class="fallback-title" id="fallbackTitle">clip-01</h2>
+              <p class="fallback-safety">☂ купол под 45° вперёд-вверх · вынос 15–20 см от лица и парика · подол 2–3 см</p>
+              <div class="fallback-actions">
+                <button type="button" class="btn btn-primary" id="fallbackAttachBtn">📂 Подключить видеофайл клипа</button>
+                <button type="button" class="btn" id="fallbackCopyBtn">📋 Скопировать промпт для Gemini</button>
+                <a class="btn" id="fallbackYoutubeLink" href="https://www.youtube.com/watch?v=KK8NeU12YLk" target="_blank" rel="noopener">▶ Открыть этот момент у Лю Юя (YouTube)</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="frame-badges">
+            <span class="badge badge-mirror" id="mirrorBadge"></span>
+            <span class="badge badge-clip" id="clipBadge"></span>
+          </div>
+        </div>
+
+        <div class="hud" aria-live="off">
+          <div class="hud-time">
+            <span class="time-now" id="timeNow">00:00</span>
+            <span class="time-range" id="timeRange">/ 00:15</span>
+          </div>
+          <div class="hud-cue">
+            <div class="cue-now" id="cueNow">1.1 · Щит купола</div>
+            <div class="cue-next" id="cueNext">Далее через 15 сек: 1.2</div>
+          </div>
+          <div class="count-bar" id="countBar" aria-label="Счёт восьмёрки">
+            <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span>
+          </div>
+          <div class="hud-protocol" id="hudProtocol" hidden></div>
+        </div>
+      </div>
+
+      <div class="controls" id="controls" aria-label="Управление">
+        <div class="control-row control-main">
+          <button type="button" class="btn btn-play" id="playBtn" aria-label="Старт">▶ Старт</button>
+          <button type="button" class="btn" id="restartBtn" aria-label="С начала">⟲ С начала</button>
+          <button type="button" class="btn btn-toggle" id="loopBtn" aria-pressed="true">🔁 Повтор</button>
+        </div>
+        <div class="control-row">
+          <span class="control-label">Скорость</span>
+          <div class="chip-group" role="group" aria-label="Скорость">
+            <button type="button" class="chip" data-speed="0.5">0.5×</button>
+            <button type="button" class="chip" data-speed="0.75">0.75×</button>
+            <button type="button" class="chip" data-speed="1">1.0×</button>
+          </div>
+        </div>
+        <div class="control-row">
+          <span class="control-label">⏱ Отсчёт</span>
+          <div class="chip-group" role="group" aria-label="Отсчёт перед стартом">
+            <button type="button" class="chip" data-countdown="0">0с</button>
+            <button type="button" class="chip" data-countdown="3">3с</button>
+            <button type="button" class="chip" data-countdown="5">5с</button>
+          </div>
+        </div>
+        <div class="control-row control-toggles">
+          <button type="button" class="btn btn-toggle" id="mirrorBtn" aria-pressed="true">🪞 Зеркало ВКЛ</button>
+          <button type="button" class="btn btn-toggle" id="wakeBtn" aria-pressed="true">🔆 Экран не гаснет</button>
+          <button type="button" class="btn btn-toggle" id="musicBtn" aria-pressed="true">🎵 Музыка</button>
+          <button type="button" class="btn" id="attachClipBtn">📂 Клип</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="info-col" aria-label="Хореография">
+      <div class="panel">
+        <h2 class="panel-title" id="selectorTitle">Связки ~15 сек</h2>
+        <div class="selector" id="selector"></div>
+        <div class="sub-selector" id="subSelector"></div>
+      </div>
+
+      <article class="panel cue-card" id="cueCard"></article>
+
+      <figure class="panel stage-map">
+        <figcaption class="panel-title">Сцена 4×3 м <span class="map-route" id="mapRoute">C → C</span></figcaption>
+        <svg id="stageMap" viewBox="0 0 400 300" role="img" aria-label="Схема сцены 4×3 м с точками UL, UR, C, DL, DR">
+          <defs>
+            <marker id="arrowHead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 Z" fill="#9fd3ff"/>
+            </marker>
+          </defs>
+          <rect x="2" y="2" width="396" height="296" rx="10" class="map-floor"/>
+          <g class="map-grid">
+            <line x1="100" y1="2" x2="100" y2="298"/><line x1="200" y1="2" x2="200" y2="298"/><line x1="300" y1="2" x2="300" y2="298"/>
+            <line x1="2" y1="100" x2="398" y2="100"/><line x1="2" y1="200" x2="398" y2="200"/>
+          </g>
+          <text x="200" y="22" class="map-edge">задник</text>
+          <text x="200" y="290" class="map-edge">авансцена · зал ↓</text>
+          <path id="mapRoutePath" class="map-route-path" d="M200 150 L200 150" marker-end="url(#arrowHead)"/>
+          <circle id="mapHold" class="map-hold" cx="200" cy="150" r="26"/>
+          <g id="mapPoints"></g>
+          <circle id="mapDancer" class="map-dancer" cx="200" cy="150" r="11"/>
+        </svg>
+      </figure>
+
+      <div class="panel" id="extraPanel" hidden></div>
+    </section>
+  </main>
+
+  <div class="countdown" id="countdownOverlay" hidden>
+    <div class="countdown-num" id="countdownNum">3</div>
+    <p class="countdown-hint">Отойдите на 1,5–2 м и встаньте на отметку C · коснитесь, чтобы отменить</p>
+  </div>
+
+  <dialog class="media-dialog" id="mediaDialog" aria-labelledby="mediaDialogTitle">
+    <form method="dialog" class="media-head">
+      <h2 id="mediaDialogTitle">📁 Медиа тренажёра</h2>
+      <button type="submit" class="btn btn-ghost" aria-label="Закрыть">✕</button>
+    </form>
+    <p class="media-note">Файлы остаются только на этом устройстве (IndexedDB браузера) и переживают перезагрузку страницы. Клипы из папки <code>site/clips/</code> репозитория подхватываются автоматически.</p>
+    <div class="media-actions">
+      <label class="btn btn-primary file-btn">🎬 Выбрать клипы (несколько .mp4)
+        <input type="file" id="batchClipInput" accept="video/mp4,video/*,.mp4" multiple>
+      </label>
+      <label class="btn file-btn">🎵 Музыка (.mp3 / .wav / .m4a)
+        <input type="file" id="audioInput" accept="audio/*,.mp3,.wav,.m4a">
+      </label>
+      <button type="button" class="btn btn-danger" id="clearMediaBtn">🗑 Очистить</button>
+    </div>
+    <p class="media-audio" id="audioStatus">Музыка не подключена — прогон идёт по сценическому таймеру.</p>
+    <ul class="media-list" id="mediaList"></ul>
+  </dialog>
+
+  <input type="file" id="singleClipInput" accept="video/mp4,video/*,.mp4" hidden>
+  <audio id="audio" preload="auto"></audio>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

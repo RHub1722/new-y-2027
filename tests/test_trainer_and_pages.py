@@ -10,6 +10,12 @@ VEO_DOC_PATH = ROOT / "performance" / "05-veo-video-prompts.md"
 CLIPS_README_PATH = ROOT / "site" / "clips" / "README.md"
 NOJEKYLL_PATH = ROOT / "site" / ".nojekyll"
 README_PATH = ROOT / "README.md"
+SITE_DIR = ROOT / "site"
+INDEX_PATH = SITE_DIR / "index.html"
+STYLES_PATH = SITE_DIR / "styles.css"
+MEDIA_STORE_PATH = SITE_DIR / "js" / "media-store.js"
+APP_JS_PATH = SITE_DIR / "js" / "app.js"
+WORKFLOW_PATH = ROOT / ".github" / "workflows" / "deploy-pages.yml"
 
 EXPECTED_SEGMENT_RANGES = [
     ("1.1", 0, 15),
@@ -211,6 +217,200 @@ class TestPagesAndDocs(unittest.TestCase):
             text,
         )
         self.assertIn("(performance/05-veo-video-prompts.md)", text)
+
+
+ROOT_RELATIVE_PATTERNS = (
+    r"""\b(?:href|src|action|poster)\s*=\s*["']/""",
+    r"""url\(\s*["']?/""",
+    r"""\bfrom\s+["']/""",
+    r"""\bimport\s*\(\s*["']/""",
+    r"""\bimport\s+["']/""",
+    r"""["']/(?:clips|data|js|styles\.css|index\.html)\b""",
+)
+
+
+def site_scan_files() -> list:
+    files = [INDEX_PATH, STYLES_PATH]
+    files += sorted((SITE_DIR / "js").glob("*.js"))
+    files += sorted((SITE_DIR / "data").glob("*.js"))
+    return files
+
+
+def read(path: Path) -> str:
+    return path.read_text(encoding="utf-8")
+
+
+class TestTrainerApp(unittest.TestCase):
+    def test_app_files_exist(self) -> None:
+        for path in (INDEX_PATH, STYLES_PATH, MEDIA_STORE_PATH, APP_JS_PATH, WORKFLOW_PATH):
+            self.assertTrue(path.is_file(), f"missing {path.relative_to(ROOT)}")
+
+    def test_no_root_relative_asset_urls(self) -> None:
+        for path in site_scan_files():
+            text = read(path)
+            for pattern in ROOT_RELATIVE_PATTERNS:
+                match = re.search(pattern, text)
+                self.assertIsNone(
+                    match,
+                    f"{path.relative_to(ROOT)} has root-relative URL: "
+                    f"{match.group(0) if match else ''}",
+                )
+
+    def test_relative_static_references_resolve(self) -> None:
+        html = read(INDEX_PATH)
+        refs = re.findall(r"""\b(?:href|src)\s*=\s*["'](\./[^"'#?]+)["']""", html)
+        self.assertIn("./styles.css", refs, "index.html must link ./styles.css")
+        self.assertRegex(
+            html, r"""<script[^>]+type=["']module["'][^>]+src=["']\./js/app\.js["']"""
+        )
+        for ref in refs:
+            self.assertTrue((SITE_DIR / ref).resolve().is_file(), f"index.html -> {ref} missing")
+        for js_path in sorted((SITE_DIR / "js").glob("*.js")):
+            js = read(js_path)
+            imports = re.findall(r"""\bfrom\s+["'](\.{1,2}/[^"']+)["']""", js)
+            imports += re.findall(r"""\bimport\s*\(\s*["'](\.{1,2}/[^"']+)["']""", js)
+            for ref in imports:
+                target = (js_path.parent / ref).resolve()
+                self.assertTrue(target.is_file(), f"{js_path.name} imports missing {ref}")
+        app = read(APP_JS_PATH)
+        self.assertRegex(app, r"""from\s+["']\.\./data/trainer-data\.js["']""")
+        self.assertRegex(app, r"""from\s+["']\./media-store\.js["']""")
+        self.assertIn("TRAINER_DATA", app)
+
+    def test_html_meta_and_stage_map(self) -> None:
+        html = read(INDEX_PATH)
+        self.assertRegex(html, r'<html[^>]+lang="ru"')
+        self.assertIn('charset="utf-8"', html.lower())
+        self.assertIn('name="viewport"', html)
+        self.assertIn("<video", html)
+        self.assertIn("<audio", html)
+        self.assertIn("<svg", html)
+        self.assertIn("4×3 м", html)
+        combined = html + read(APP_JS_PATH)
+        for point in ("UL", "UR", "C", "DL", "DR"):
+            self.assertRegex(combined, rf"""["']{point}["']""", f"stage point {point} missing")
+
+    def test_mirror_default_and_orientation_text(self) -> None:
+        css = read(STYLES_PATH)
+        app = read(APP_JS_PATH)
+        self.assertIn("scaleX(-1)", css)
+        self.assertIn(".is-mirrored", css)
+        self.assertRegex(app, r"isMirrored\s*:\s*true")
+        self.assertIn("Зеркало ВКЛ: зонт со стороны вашей правой руки", app)
+        self.assertIn("Оригинал (не отзеркалено): танцор лицом к вам", app)
+
+    def test_speed_and_countdown_controls(self) -> None:
+        combined = read(INDEX_PATH) + read(APP_JS_PATH)
+        for speed in ("0.5", "0.75", "1"):
+            self.assertRegex(combined, rf"""data-speed=["']{re.escape(speed)}["']""")
+        for sec in ("0", "3", "5"):
+            self.assertRegex(combined, rf"""data-countdown=["']{sec}["']""")
+        app = read(APP_JS_PATH)
+        self.assertRegex(app, r"playbackRate\s*:\s*1")
+        self.assertRegex(app, r"countdownSec\s*:\s*3")
+        self.assertIn("AudioContext", app)
+        self.assertIn("Старт", app)
+
+    def test_media_store_indexeddb(self) -> None:
+        store = read(MEDIA_STORE_PATH)
+        self.assertIn("indexedDB", store)
+        self.assertIn("zenTanTrainerMedia", store)
+        for name in (
+            "openMediaDB",
+            "saveClipBlob",
+            "getClipObjectUrl",
+            "saveAudioTrackBlob",
+            "getAudioTrackObjectUrl",
+            "clearSavedMedia",
+            "matchClipFiles",
+        ):
+            self.assertRegex(store, rf"export\s+(?:async\s+)?function\s+{name}\b")
+        self.assertIn('"clips"', store)
+        self.assertIn('"audio"', store)
+        self.assertIn("revokeObjectURL", store)
+        self.assertIn("createObjectURL", store)
+        for source in ('"indexeddb"', '"repo"', '"missing"'):
+            self.assertIn(source, store)
+
+    def test_progress_wakelock_and_fallback(self) -> None:
+        app = read(APP_JS_PATH)
+        self.assertIn("localStorage", app)
+        self.assertIn("zenTanTrainerProgress_v1", app)
+        self.assertIn("navigator.wakeLock", app)
+        self.assertRegex(app, r"""addEventListener\(\s*["']error["']""")
+        self.assertIn("https://www.youtube.com/watch?v=", app)
+        self.assertIn("Подключить видеофайл", app)
+        self.assertIn("Gemini", app)
+        self.assertIn("Освоено", app)
+
+    def test_four_modes(self) -> None:
+        combined = read(INDEX_PATH) + read(APP_JS_PATH)
+        for mode in ("segments", "consolidate", "fullrun", "drills"):
+            self.assertRegex(combined, rf"""data-mode=["']{mode}["']""", f"mode {mode} missing")
+        for label in ("Связки", "Закрепление", "Полный прогон", "Техника"):
+            self.assertIn(label, combined)
+        app = read(APP_JS_PATH)
+        for field in (
+            "consolidation_blocks",
+            "segment_ids",
+            "primary_clip_id",
+            "alt_clip_ids",
+            "subloops",
+            "umbrella_cue",
+            "sleeve_body_cue",
+            "counts_label",
+            "from_point",
+            "to_point",
+            "veo_prompt",
+        ):
+            self.assertIn(field, app, f"app.js does not use data field {field}")
+        for token in ("Протокол А", "Протокол Б", "Запрещено"):
+            self.assertIn(token, app)
+
+    def test_touch_targets_and_responsive(self) -> None:
+        css = read(STYLES_PATH)
+        self.assertRegex(css, r"min-height:\s*(?:4[89]|[5-9]\d)px")
+        self.assertIn("@media", css)
+        self.assertIn("orientation: landscape", css)
+
+
+class TestPagesWorkflow(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.text = WORKFLOW_PATH.read_text(encoding="utf-8") if WORKFLOW_PATH.is_file() else ""
+
+    def test_runs_unit_tests(self) -> None:
+        self.assertIn("python -m unittest discover -s tests -v", self.text)
+        self.assertIn("actions/setup-python@", self.text)
+
+    def test_upload_and_deploy(self) -> None:
+        self.assertRegex(self.text, r"actions/upload-pages-artifact@v[34]\b")
+        self.assertRegex(self.text, r"path:\s*\./site\b")
+        self.assertIn("actions/deploy-pages@v4", self.text)
+        self.assertIn("actions/configure-pages@", self.text)
+
+    def test_permissions(self) -> None:
+        self.assertRegex(self.text, r"(?m)^permissions:")
+        self.assertRegex(self.text, r"contents:\s*read")
+        self.assertRegex(self.text, r"pages:\s*write")
+        self.assertRegex(self.text, r"id-token:\s*write")
+
+    def test_triggers(self) -> None:
+        self.assertRegex(self.text, r"(?m)^on:")
+        self.assertRegex(self.text, r"(?m)^\s+push:")
+        self.assertIn("workflow_dispatch", self.text)
+        self.assertRegex(self.text, r"(?m)-\s*main\s*$")
+        self.assertRegex(self.text, r"(?m)-\s*feat/zen-tan-performance-pack\s*$")
+
+
+class TestReadmeTrainer(unittest.TestCase):
+    def test_readme_trainer_launch(self) -> None:
+        text = README_PATH.read_text(encoding="utf-8")
+        self.assertIn("(site/index.html)", text)
+        self.assertTrue(INDEX_PATH.is_file())
+        self.assertIn("python -m http.server", text)
+        self.assertIn("GitHub Pages", text)
+        self.assertIn(".github/workflows/deploy-pages.yml", text)
 
 
 if __name__ == "__main__":
