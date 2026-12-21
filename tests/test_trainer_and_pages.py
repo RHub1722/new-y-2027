@@ -373,6 +373,34 @@ class TestTrainerApp(unittest.TestCase):
         self.assertIn("@media", css)
         self.assertIn("orientation: landscape", css)
 
+    def test_mobile_fallback_hides_empty_video(self) -> None:
+        css = read(STYLES_PATH)
+        start = css.index("@media (max-width: 560px)")
+        block = css[start:]
+        self.assertRegex(block, r"\.player\.has-fallback video\s*\{\s*display:\s*none;")
+        self.assertRegex(block, r"\.player\.has-fallback \.fallback\s*\{\s*padding-top:\s*56px;")
+
+    def test_video_playsinline_attributes(self) -> None:
+        html = read(INDEX_PATH)
+        tag = re.search(r"<video\b[^>]*>", html).group(0)
+        self.assertRegex(tag, r"\bplaysinline\b")
+        self.assertIn("webkit-playsinline", tag)
+
+    def test_session_clip_fallback_and_wakelock_guard(self) -> None:
+        app = read(APP_JS_PATH)
+        self.assertIn("sessionClipUrls = new Map()", app)
+        self.assertNotIn("sessionOnlyUrl", app)
+        load = app[app.index("async function loadClip"):app.index("function reloadCurrentClip")]
+        self.assertIn("sessionClipUrls.get(clipId)", load)
+        self.assertNotIn("revokeSessionClipUrl", load)
+        batch = app[app.index("async function onBatchClipsChosen"):app.index("async function onAudioChosen")]
+        self.assertIn("setSessionClipUrl(clipId, file)", batch)
+        self.assertIn("audio.src = URL.createObjectURL(audioCandidate)", batch)
+        wake = app[app.index("async function requestWakeLock"):app.index("async function releaseWakeLock")]
+        after = wake[wake.index("await navigator.wakeLock.request"):]
+        self.assertRegex(after, r"if \(!run\.playing \|\| !state\.wakeLockWanted\)")
+        self.assertIn("lock.release()", after)
+
 
 class TestPagesWorkflow(unittest.TestCase):
     @classmethod

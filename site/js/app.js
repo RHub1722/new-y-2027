@@ -117,7 +117,7 @@ const run = { startSec: 0, endSec: 15, t: 0, playing: false, lastTs: 0, rafId: 0
 let currentClipId = null;
 let clipSource = "missing";
 let loadToken = 0;
-let sessionOnlyUrl = null;
+const sessionClipUrls = new Map(); // clipId -> objectURL when IndexedDB is unavailable
 let audioReady = false;
 let audioName = "";
 let wakeLock = null;
@@ -481,11 +481,24 @@ function updateFallbackLink(t) {
   }
 }
 
-function revokeSessionUrl() {
-  if (sessionOnlyUrl) {
-    URL.revokeObjectURL(sessionOnlyUrl);
-    sessionOnlyUrl = null;
+function revokeSessionClipUrl(clipId) {
+  const url = sessionClipUrls.get(clipId);
+  if (url) {
+    URL.revokeObjectURL(url);
+    sessionClipUrls.delete(clipId);
   }
+}
+
+function revokeAllSessionClipUrls() {
+  for (const url of sessionClipUrls.values()) URL.revokeObjectURL(url);
+  sessionClipUrls.clear();
+}
+
+function setSessionClipUrl(clipId, file) {
+  revokeSessionClipUrl(clipId);
+  const url = URL.createObjectURL(file);
+  sessionClipUrls.set(clipId, url);
+  return url;
 }
 
 async function loadClip(clipId) {
@@ -494,14 +507,18 @@ async function loadClip(clipId) {
   const clip = clipsById.get(clipId);
   if (!clip) return;
   let result;
-  try {
-    result = await getClipObjectUrl(clipId, clip.file);
-  } catch (err) {
-    result = { url: clip.file, source: "repo" };
+  const sessionUrl = sessionClipUrls.get(clipId);
+  if (sessionUrl) {
+    result = { url: sessionUrl, source: "session" };
+  } else {
+    try {
+      result = await getClipObjectUrl(clipId, clip.file);
+    } catch (err) {
+      result = { url: clip.file, source: "repo" };
+    }
+    if (token !== loadToken) return;
+    releaseClipObjectUrls(clipId);
   }
-  if (token !== loadToken) return;
-  releaseClipObjectUrls(clipId);
-  revokeSessionUrl();
   clipSource = result.source;
   if (result.source === "missing") {
     clearVideo();
@@ -698,9 +715,16 @@ async function requestWakeLock() {
     return;
   }
   try {
-    wakeLock = await navigator.wakeLock.request("screen");
-    wakeLock.addEventListener("release", () => {
+    const lock = await navigator.wakeLock.request("screen");
+    if (!run.playing || !state.wakeLockWanted) {
       wakeLock = null;
+      await lock.release().catch(() => {});
+      updateWakeUi();
+      return;
+    }
+    wakeLock = lock;
+    lock.addEventListener("release", () => {
+      if (wakeLock === lock) wakeLock = null;
       updateWakeUi();
     });
   } catch (err) {
@@ -1244,20 +1268,12 @@ async function onSingleClipChosen() {
   }
   try {
     await saveClipBlob(clipId, file);
+    revokeSessionClipUrl(clipId);
     showToast(`✅ ${clipId} привязан: ${file.name}`);
     if (clipId === currentClipId) reloadCurrentClip();
   } catch (err) {
-    if (clipId === currentClipId) {
-      revokeSessionUrl();
-      sessionOnlyUrl = URL.createObjectURL(file);
-      loadToken += 1;
-      clipSource = "session";
-      hideFallback();
-      video.src = sessionOnlyUrl;
-      applyRateToMedia();
-      if (run.playing) safePlay(video);
-      updateClipBadge();
-    }
+    setSessionClipUrl(clipId, file);
+    if (clipId === currentClipId) reloadCurrentClip();
     showToast("IndexedDB недоступен — клип работает до перезагрузки страницы");
   }
   if (dom.mediaDialog.open) refreshMediaList();
@@ -1269,23 +1285,35 @@ async function onBatchClipsChosen() {
   if (!files.length) return;
   const { matched, unmatched } = matchClipFiles(files);
   const saved = [];
+  let sessionOnly = false;
   for (const { clipId, file } of matched) {
     try {
       await saveClipBlob(clipId, file);
-      saved.push(clipId);
+      revokeSessionClipUrl(clipId);
     } catch (err) {
-      unmatched.push(file);
+      setSessionClipUrl(clipId, file);
+      sessionOnly = true;
     }
+    saved.push(clipId);
   }
   const audioCandidate = unmatched.find(isAudioFile);
   if (audioCandidate) {
-    await saveAudioTrackBlob(audioCandidate).catch(() => {});
-    await loadAudio();
+    try {
+      await saveAudioTrackBlob(audioCandidate);
+      await loadAudio();
+    } catch (err) {
+      audio.src = URL.createObjectURL(audioCandidate);
+      audioReady = true;
+      audioName = `${audioCandidate.name} (до перезагрузки)`;
+      sessionOnly = true;
+      updateMusicUi();
+    }
   }
   const rest = unmatched.filter((f) => f !== audioCandidate).map((f) => f.name);
   showToast(
     `Привязано клипов: ${saved.length}${saved.length ? ` (${saved.join(", ")})` : ""}` +
-      (rest.length ? ` · не распознано: ${rest.join(", ")}` : ""),
+      (rest.length ? ` · не распознано: ${rest.join(", ")}` : "") +
+      (sessionOnly ? " · IndexedDB недоступен — работает до перезагрузки страницы" : ""),
   );
   if (saved.includes(currentClipId)) reloadCurrentClip();
   refreshMediaList();
@@ -1318,7 +1346,7 @@ async function onClearMedia() {
   if (!window.confirm("Удалить все привязанные клипы и музыку с этого устройства?")) return;
   if (run.playing) pauseRun();
   await clearSavedMedia();
-  revokeSessionUrl();
+  revokeAllSessionClipUrls();
   await loadAudio();
   reloadCurrentClip();
   refreshMediaList();
