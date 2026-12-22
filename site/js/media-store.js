@@ -142,9 +142,9 @@ export async function getClipObjectUrl(clipId, fallbackRelativeUrl) {
     return { url, source: "indexeddb" };
   }
   if (fallbackRelativeUrl) {
-    const exists = await probeRepoUrl(fallbackRelativeUrl);
-    // null (нет fetch, например file://) — отдаём <video>, а его событие error покажет заглушку.
-    if (exists !== false) return { url: fallbackRelativeUrl, source: "repo" };
+    // Без блокирующего HEAD-запроса: сразу отдаём <video> относительный путь репозитория.
+    // Если файла нет, сработает событие error у <video> и покажется аварийная заглушка.
+    return { url: fallbackRelativeUrl, source: "repo" };
   }
   return { url: "", source: "missing" };
 }

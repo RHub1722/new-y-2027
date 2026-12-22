@@ -458,8 +458,8 @@ function showFallback(reason) {
   if (!clip) return;
   dom.fallbackKicker.textContent =
     reason === "error"
-      ? "Файл клипа не воспроизводится — подключите другой .mp4"
-      : `Видео ещё не подключено · Gemini: ${clip.status}`;
+      ? "Файл клипа не воспроизводится"
+      : "Видео не найдено";
   dom.fallbackTitle.textContent = `${clip.id} · ${clip.title}`;
   dom.fallbackAttach.textContent = `📂 Подключить видеофайл клипа ${clip.id}`;
   dom.fallbackCopy.textContent = `📋 Скопировать промпт для Gemini (${clip.id})`;
@@ -554,6 +554,10 @@ video.addEventListener("error", () => {
   showFallback("error");
 });
 video.addEventListener("loadedmetadata", applyRateToMedia);
+audio.addEventListener("loadedmetadata", () => {
+  applyRateToMedia();
+  if (audioActive()) seekAudio(run.t);
+});
 
 // ---------- Аудио ----------
 function audioActive() {
@@ -581,11 +585,21 @@ async function loadAudio() {
     audioReady = true;
     const info = await getAudioTrackInfo().catch(() => null);
     audioName = info ? info.name : "аудиодорожка";
+  } else if (CUT.audio_file) {
+    // Встроенный срез 00:00–02:05 из репозитория: без HEAD-проверки, ошибку ловит audio "error".
+    audio.src = CUT.audio_file;
+    audioReady = true;
+    audioName = "встроенный срез 02:05";
   } else {
     audio.removeAttribute("src");
     audio.load();
     audioReady = false;
     audioName = "";
+  }
+  applyRateToMedia();
+  if (run.playing && audioActive()) {
+    seekAudio(run.t);
+    safePlay(audio);
   }
   updateMusicUi();
 }
@@ -1216,6 +1230,7 @@ function applySelection() {
   run.endSec = end;
   run.t = start;
   if (audioActive()) seekAudio(start);
+  updateMusicUi();
   renderModeTabs();
   renderSelector();
   renderSubSelector();
@@ -1399,6 +1414,8 @@ document.addEventListener("click", (event) => {
   if (d.mode !== undefined) {
     if (MODES.includes(d.mode) && d.mode !== state.mode) {
       state.mode = d.mode;
+      // Закрепление и полный прогон по умолчанию идут с музыкой; в «Связках» выбор пользователя сохраняется.
+      if (d.mode === "consolidate" || d.mode === "fullrun") state.useMusic = true;
       applySelection();
     }
   } else if (d.speed !== undefined) {
@@ -1469,7 +1486,7 @@ dom.wakeBtn.addEventListener("click", () => {
 });
 dom.musicBtn.addEventListener("click", () => {
   if (!audioReady) {
-    openMediaDialog();
+    showToast("Музыка недоступна — прогон идёт по сценическому таймеру");
     return;
   }
   state.useMusic = !state.useMusic;

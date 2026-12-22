@@ -28,7 +28,7 @@
         <div class="progress-fill" id="progressFill"></div>
       </div>
     </div>
-    <button type="button" class="btn btn-ghost" id="openMediaBtn">📁 Медиа</button>
+    <button type="button" class="btn btn-ghost" id="openMediaBtn" hidden>📁 Медиа</button>
   </header>
 
   <nav class="modes" role="tablist" aria-label="Режим тренировки">
@@ -70,12 +70,12 @@
               <line x1="20" y1="204" x2="180" y2="204" stroke="#9fd3ff" stroke-opacity=".4" stroke-width="2"/>
             </svg>
             <div class="fallback-body">
-              <p class="fallback-kicker" id="fallbackKicker">Видео ещё не подключено</p>
+              <p class="fallback-kicker" id="fallbackKicker">Видео не загрузилось</p>
               <h2 class="fallback-title" id="fallbackTitle">clip-01</h2>
               <p class="fallback-safety">☂ купол под 45° вперёд-вверх · вынос 15–20 см от лица и парика · подол 2–3 см</p>
               <div class="fallback-actions">
-                <button type="button" class="btn btn-primary" id="fallbackAttachBtn">📂 Подключить видеофайл клипа</button>
-                <button type="button" class="btn" id="fallbackCopyBtn">📋 Скопировать промпт для Gemini</button>
+                <button type="button" class="btn btn-primary" id="fallbackAttachBtn" hidden>📂 Подключить видеофайл клипа</button>
+                <button type="button" class="btn" id="fallbackCopyBtn" hidden>📋 Скопировать промпт для Gemini</button>
                 <a class="btn" id="fallbackYoutubeLink" href="https://www.youtube.com/watch?v=KK8NeU12YLk" target="_blank" rel="noopener">▶ Открыть этот момент у Лю Юя (YouTube)</a>
               </div>
             </div>
@@ -128,8 +128,8 @@
         <div class="control-row control-toggles">
           <button type="button" class="btn btn-toggle" id="mirrorBtn" aria-pressed="true">🪞 Зеркало ВКЛ</button>
           <button type="button" class="btn btn-toggle" id="wakeBtn" aria-pressed="true">🔆 Экран не гаснет</button>
-          <button type="button" class="btn btn-toggle" id="musicBtn" aria-pressed="true">🎵 Музыка</button>
-          <button type="button" class="btn" id="attachClipBtn">📂 Клип</button>
+          <button type="button" class="btn btn-toggle" id="musicBtn" aria-pressed="true">🎵 Музыка ВКЛ</button>
+          <button type="button" class="btn" id="attachClipBtn" hidden>📂 Клип</button>
         </div>
       </div>
     </section>
@@ -174,7 +174,7 @@
     <p class="countdown-hint">Отойдите на 1,5–2 м и встаньте на отметку C · коснитесь, чтобы отменить</p>
   </div>
 
-  <dialog class="media-dialog" id="mediaDialog" aria-labelledby="mediaDialogTitle">
+  <dialog class="media-dialog" hidden id="mediaDialog" aria-labelledby="mediaDialogTitle">
     <form method="dialog" class="media-head">
       <h2 id="mediaDialogTitle">📁 Медиа тренажёра</h2>
       <button type="submit" class="btn btn-ghost" aria-label="Закрыть">✕</button>

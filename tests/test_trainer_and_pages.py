@@ -98,6 +98,18 @@ class TestTrainerData(unittest.TestCase):
         self.assertEqual(cut["youtube_id"], "KK8NeU12YLk")
         self.assertEqual(cut["youtube_id"], self.timeline["video_id"])
 
+    def test_bundled_audio_cut_referenced(self) -> None:
+        self.assertEqual(self.data["cut"]["audio_file"], "./clips/zen-tan-cut-125s.mp3")
+        audio = SITE_DIR / "clips" / "zen-tan-cut-125s.mp3"
+        self.assertTrue(audio.is_file(), "missing bundled audio cut")
+        self.assertGreater(audio.stat().st_size, 1_000_000)
+
+    def test_all_22_video_clips_bundled(self) -> None:
+        for i in range(1, CLIP_TOTAL + 1):
+            clip = SITE_DIR / "clips" / f"clip-{i:02d}.mp4"
+            self.assertTrue(clip.is_file(), f"missing {clip.name}")
+            self.assertGreater(clip.stat().st_size, 1_000_000, clip.name)
+
     def test_pictures_match_timeline(self) -> None:
         expected = [
             (p["stage_start_sec"], p["stage_end_sec"]) for p in self.timeline["pictures"]
@@ -459,6 +471,28 @@ class TestTrainerApp(unittest.TestCase):
         after = wake[wake.index("await navigator.wakeLock.request"):]
         self.assertRegex(after, r"if \(!run\.playing \|\| !state\.wakeLockWanted\)")
         self.assertIn("lock.release()", after)
+
+
+class TestDeclutteredUi(unittest.TestCase):
+    def test_media_and_prompt_controls_hidden(self) -> None:
+        html = read(INDEX_PATH)
+        for ident in ("openMediaBtn", "attachClipBtn", "fallbackAttachBtn", "fallbackCopyBtn"):
+            match = re.search(r'<button[^>]*id="' + ident + r'"[^>]*>', html)
+            self.assertIsNotNone(match, f"{ident} missing from index.html")
+            tag = match.group(0)
+            self.assertIn("hidden", tag, f"{ident} must be hidden")
+        self.assertRegex(html, r"<dialog[^>]* hidden")
+        self.assertIn("[hidden] { display: none !important; }", read(STYLES_PATH))
+
+    def test_music_toggle_and_no_head_probe(self) -> None:
+        app = read(APP_JS_PATH)
+        self.assertIn("🎵 Музыка ВКЛ", app)
+        self.assertIn("🎵 Музыка ВЫКЛ", app)
+        self.assertIn("CUT.audio_file", app)
+        self.assertIn("audio.playbackRate = state.playbackRate", app)
+        store = read(MEDIA_STORE_PATH)
+        body = store[store.index("export async function getClipObjectUrl"):store.index("export function releaseClipObjectUrls")]
+        self.assertNotIn("probeRepoUrl(", body)
 
 
 class TestPagesWorkflow(unittest.TestCase):

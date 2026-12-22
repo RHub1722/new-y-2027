@@ -3,6 +3,7 @@ export const TRAINER_DATA = {
     "start_sec": 0,
     "end_sec": 125,
     "duration_sec": 125,
+    "audio_file": "./clips/zen-tan-cut-125s.mp3",
     "youtube_id": "KK8NeU12YLk"
   },
   "stage_points": {
