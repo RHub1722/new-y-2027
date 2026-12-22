@@ -8,7 +8,7 @@ const DB_VERSION = 1;
 const STORE_CLIPS = "clips";
 const STORE_AUDIO = "audio";
 const AUDIO_KEY = "track";
-const CLIP_COUNT = 12;
+const CLIP_COUNT = 22;
 
 let dbPromise = null;
 
@@ -218,9 +218,9 @@ export function isAudioFile(file) {
 }
 
 /**
- * Определяет номер клипа 1..12 по имени файла:
- * "clip-01.mp4", "clip_3.mp4", "Clip 12.mp4", "07.mp4", "zen-tan-clip-04 (1).mp4".
- * Приоритет — число сразу после слова clip/клип; иначе последняя группа цифр, если это 1..12.
+ * Определяет номер клипа 1..22 по имени файла:
+ * "clip-01.mp4", "clip_3.mp4", "Clip 22.mp4", "07.mp4", "zen-tan-clip-04 (1).mp4".
+ * Приоритет — число сразу после слова clip/клип; иначе последняя группа цифр, если это 1..22.
  */
 export function extractClipNumber(fileName) {
   const base = String(fileName || "").replace(/\.[a-z0-9]+$/i, "");
@@ -229,16 +229,17 @@ export function extractClipNumber(fileName) {
     const n = Number(tagged[1]);
     return n >= 1 && n <= CLIP_COUNT ? n : null;
   }
-  // Без слова clip берём только последнюю группу цифр (дата "2026-12-21" не даст ложный clip-12).
+  // Без слова clip берём только последнюю группу цифр (дата "2026-12-21" не должна дать ложный clip-21).
   const groups = base.match(/\d+/g) || [];
   const last = groups[groups.length - 1];
-  if (!last || last.length > 2) return null;
+  // Группа из 4+ цифр (год/дата/таймстамп) — не номер клипа: иначе "2026-12-21" дало бы clip-21.
+  if (!last || groups.some((g) => g.length >= 4) || last.length > 2) return null;
   const n = Number(last);
   return n >= 1 && n <= CLIP_COUNT ? n : null;
 }
 
 /**
- * Сопоставляет пачку выбранных видеофайлов с clip-01..clip-12.
+ * Сопоставляет пачку выбранных видеофайлов с clip-01..clip-22.
  * @returns {{matched: Array<{clipId: string, file: File}>, unmatched: File[]}}
  */
 export function matchClipFiles(files) {

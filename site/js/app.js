@@ -54,7 +54,10 @@ const MODE_TITLES = {
 
 const DRILL_CLIPS = [
   { id: "clip-05", label: "Выход · Протокол А (UL → C)" },
+  { id: "clip-13", label: "Выход из ЗТМ · Протокол Б (профильная дуга)" },
   { id: "clip-12", label: "Дрилл стопа и рукавов (T1 + T6)" },
+  { id: "clip-21", label: "Финал · Протокол А (поклон 15° и уход)" },
+  { id: "clip-22", label: "Финал · Протокол Б (вуаль купола и уход в ЗТМ)" },
 ];
 
 const PROTOCOLS = {

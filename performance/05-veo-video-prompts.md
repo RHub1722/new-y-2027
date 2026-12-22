@@ -1,4 +1,4 @@
-# Справочник промптов Veo / Gemini для клипов тренажёра (`clip-01` … `clip-12`)
+# Справочник промптов Veo / Gemini для клипов тренажёра (`clip-01` … `clip-22`)
 
 Каждый клип — **10 секунд**, статичная камера `16:9`, один танцор, один реквизит. Промпты на английском вставляются в Gemini (Veo) как есть.
 
@@ -19,12 +19,12 @@
 ## Как получить клипы и подключить их к тренажёру
 
 1. Откройте Gemini (Veo), вставьте промпт нужного клипа ниже и сгенерируйте видео на 10 секунд, `16:9`.
-2. Скачайте результат из Gemini и переименуйте в `clip-01.mp4` … `clip-12.mp4` (номер = номер клипа).
+2. Скачайте результат из Gemini и переименуйте в `clip-01.mp4` … `clip-22.mp4` (номер = номер клипа).
 3. **Вариант А (репозиторий):** положите файлы в `site/clips/` — GitHub Pages подхватит их по относительным путям `./clips/clip-XX.mp4`.
 4. **Вариант Б (локально на устройстве):** в тренажёре откройте менеджер медиа и привяжите файлы с планшета/телефона — они сохранятся в IndexedDB и переживут перезагрузку страницы.
 5. Пока клип не загружен, тренажёр показывает карточку-подсказку с маршрутом, приёмами и кнопкой копирования промпта.
 
-## Каталог из 12 клипов
+## Каталог из 22 клипов (все сгенерированы в Gemini)
 
 | Клип | Файл | Связка / дрилл | Приёмы | Статус |
 |---|---|---|---|---|
@@ -38,8 +38,18 @@
 | Clip 8 | `clip-08.mp4` | Диагональ и перехват, альтернативный ракурс (связка 2.1) | T1, T2 | Сгенерирован |
 | Clip 9 | `clip-09.mp4` | Облачные рукава и сжатие пружины (связка 3.2) | T6, T1 | Сгенерирован |
 | Clip 10 | `clip-10.mp4` | Высокий припев: двойной поворот и стоп-кадр (связка 4.1B) | T1, T3, T7 | Сгенерирован |
-| Clip 11 | `clip-11.mp4` | Флейта: финальная вуаль купола и поклон (связка 4.2) | T1, T2, T4 | Промпт готов (очередь) |
-| Clip 12 | `clip-12.mp4` | Технический дрилл: стоп и рукава (T1 + T6) | T1, T6 | Промпт готов (очередь) |
+| Clip 11 | `clip-11.mp4` | Флейта: финальная вуаль купола и поклон (связка 4.2) | T1, T2, T4 | Сгенерирован |
+| Clip 12 | `clip-12.mp4` | Технический дрилл: стоп и рукава (T1 + T6) | T1, T6 | Сгенерирован |
+| Clip 13 | `clip-13.mp4` | Протокол Б: выход из ЗТМ и профильная дуга (00:00–00:11) | T4, T2, T3 | Сгенерирован |
+| Clip 14 | `clip-14.mp4` | Куплет: симметричная «лунная рамка» и шаг-вуаль (00:30–00:40) | T3, T1, T4 | Сгенерирован |
+| Clip 15 | `clip-15.mp4` | Стоп-кадр припева → жест у сердца на флейте (01:45–02:02) | T7, T2, T4 | Сгенерирован |
+| Clip 16 | `clip-16.mp4` | Предприпев: диагональный выход UR → DR с закрытым зонтом (01:01–01:10) | T1, T6 | Сгенерирован |
+| Clip 17 | `clip-17.mp4` | Высокий припев 戏腔: внутренние полудуги C → DR → C → DL → C (01:30–01:45) | T1, T2, T3, T7 | Сгенерирован |
+| Clip 18 | `clip-18.mp4` | Финал вступления на UL: сбор рукава и вдох перед вокалом (00:21–00:27) | T2, T1 | Сгенерирован |
+| Clip 19 | `clip-19.mp4` | Финал куплета на UR: замедление купола перед замком T5 (00:48–00:55) | T2, T5 | Сгенерирован |
+| Clip 20 | `clip-20.mp4` | Предприпев на DR: низкая диагональ зонта и высокая дуга рукава (01:10–01:16) | T6 | Сгенерирован |
+| Clip 21 | `clip-21.mp4` | Протокол А (финал): открытие взгляда, поклон 15° и уход (02:02–02:05+) | T4, T1, T2 | Сгенерирован |
+| Clip 22 | `clip-22.mp4` | Протокол Б (финал): жест у сердца, вуаль купола и уход в ЗТМ (01:57–02:05) | T2, T4 | Сгенерирован |
 
 ### Clip 1 — `clip-01` — База куплета и поворот (связка 2.1)
 
@@ -111,4 +121,64 @@ Static locked-off 16:9 tripod shot, full-body wide framing, no camera movement, 
 
 ```text
 Static locked-off 16:9 tripod shot, full-body wide framing, no camera movement, no zoom, no cuts. A solo male dancer in a pure white multi-layered Chinese hanfu with very wide flowing white outer sleeves, the hem floating 2-3 cm above a dark stage floor, long straight waist-length black hair worn loose with a white forehead ribbon. He holds exactly ONE prop: a pale-blue and white fabric Chinese umbrella with hanging silk tassels along the canopy edge. No fan, no sword, no chair, no other props, no other people. The umbrella and tassels always stay at least 20 cm away from his face, neck and hair, and the open canopy is tilted at a 45-degree angle forward and upward. Soft cool stage lighting, dark clean background, smooth slow elegant motion, 10 seconds, no text, no subtitles. Action: technical drill: three short sliding steps forward with the open umbrella steady at 45 degrees, a hard stop for two counts so the hem and tassels settle, then both wide sleeves draw slow cloud-hands circles, repeating once.
+```
+
+### Clip 13 — `clip-13` — Протокол Б: выход из ЗТМ и профильная дуга (00:00–00:11)
+
+```text
+Static locked-off 16:9 tripod shot, full-body wide framing, no camera movement, no zoom, no cuts. A solo male dancer in a pure white multi-layered Chinese hanfu with very wide flowing white outer sleeves, the hem floating 2-3 cm above a dark stage floor, long straight waist-length black hair worn loose with a white forehead ribbon. He holds exactly ONE prop: a pale-blue and white fabric Chinese umbrella with hanging silk tassels along the canopy edge. No fan, no sword, no chair, no other props, no other people. The umbrella and tassels always stay at least 20 cm away from his face, neck and hair, and the open canopy is tilted at a 45-degree angle forward and upward. Soft cool stage lighting fading up gently from dim stage twilight, dark clean background, smooth slow elegant motion, 10 seconds, no text, no subtitles. Action: he begins motionless at center stage veiled behind the tilted umbrella canopy, softly sets the hanging tassels spinning with his fingers, then turns 45 degrees into right profile lifting the spinning umbrella in a graceful forward-upward arc while his left wide white sleeve flows forward like water.
+```
+
+### Clip 14 — `clip-14` — Куплет: симметричная «лунная рамка» и шаг-вуаль (00:30–00:40)
+
+```text
+Static locked-off 16:9 tripod shot, full-body wide framing, no camera movement, no zoom, no cuts. A solo male dancer in a pure white multi-layered Chinese hanfu with very wide flowing white outer sleeves, the hem floating 2-3 cm above a dark stage floor, long straight waist-length black hair worn loose with a white forehead ribbon. He holds exactly ONE prop: a pale-blue and white fabric Chinese umbrella with hanging silk tassels along the canopy edge. No fan, no sword, no chair, no other props, no other people. The umbrella and tassels always stay at least 20 cm away from his face, neck and hair, and the open canopy is tilted at a 45-degree angle forward and upward. Soft cool stage lighting, dark clean background, smooth slow elegant motion, 10 seconds, no text, no subtitles. Action: standing at center stage, he traces a smooth contactless halo arc above his forehead with the spinning open umbrella while his left wide white sleeve sweeps underneath in a symmetrical moon-frame arc around his silhouette, then glides one short step right and tilts the canopy rim 20 cm before his lower face.
+```
+
+### Clip 15 — `clip-15` — Стоп-кадр припева → жест у сердца на флейте (01:45–02:02)
+
+```text
+Static locked-off 16:9 tripod shot, full-body wide framing, no camera movement, no zoom, no cuts. A solo male dancer in a pure white multi-layered Chinese hanfu with very wide flowing white outer sleeves, the hem floating 2-3 cm above a dark stage floor, long straight waist-length black hair worn loose with a white forehead ribbon. He holds exactly ONE prop: a pale-blue and white fabric Chinese umbrella with hanging silk tassels along the canopy edge. No fan, no sword, no chair, no other props, no other people. The umbrella and tassels always stay at least 20 cm away from his face, neck and hair, and the open canopy is tilted at a 45-degree angle forward and upward. Soft cool stage lighting with a subtle lavender-blue rim glow, dark clean background, smooth slow elegant motion, 10 seconds, no text, no subtitles. Action: starting from a crisp upright hero freeze at center stage with the open umbrella at 45 degrees in his right hand and left wide white sleeve stretched horizontally at shoulder height, he softens into a calm breath, draws his left hand in a slow lyrical arc across his chest over his heart while the silk tassels spin gently, and holds a serene direct gaze forward.
+```
+
+### Clip 16 — `clip-16` — Предприпев: диагональный выход UR → DR с закрытым зонтом (01:01–01:10)
+
+```text
+Static locked-off 16:9 tripod shot, full-body wide framing, no camera movement, no zoom, no cuts. A solo male dancer in a pure white multi-layered Chinese hanfu with very wide flowing white outer sleeves, the hem floating 2-3 cm above a dark stage floor, long straight waist-length black hair worn loose with a white forehead ribbon. He holds exactly ONE prop: a closed pale-blue and white fabric Chinese umbrella with hanging silk tassels held cleanly on a 45-degree upward-right diagonal at least 20 cm away from his face and hair. No fan, no sword, no chair, no other props, no other people. Soft cool stage lighting, dark clean background, smooth slow elegant motion, 10 seconds, no text, no subtitles. Action: holding the closed tasseled umbrella as a crisp diagonal line in his right hand, he glides three calm sliding steps diagonally forward from back-right toward front-right while his left wide white sleeve paints two sweeping cloud-hand arcs across the air.
+```
+
+### Clip 17 — `clip-17` — Высокий припев 戏腔: внутренние полудуги C → DR → C → DL → C (01:30–01:45)
+
+```text
+Static locked-off 16:9 tripod shot, full-body wide framing, no camera movement, no zoom, no cuts. A solo male dancer in a pure white multi-layered Chinese hanfu with very wide flowing white outer sleeves, the hem floating 2-3 cm above a dark stage floor, long straight waist-length black hair worn loose with a white forehead ribbon. He holds exactly ONE prop: a pale-blue and white fabric Chinese umbrella with hanging silk tassels along the canopy edge. No fan, no sword, no chair, no other props, no other people. The umbrella and tassels always stay at least 20 cm away from his face, neck and hair, and the open canopy is tilted at a 45-degree angle forward and upward. Soft cool stage lighting, dark clean background, smooth slow elegant motion, 10 seconds, no text, no subtitles. Action: from center stage he glides two short sliding steps diagonally forward-right spinning the 45-degree umbrella in a controlled half-turn, glides smoothly back across center toward front-left tracing a high contactless halo arc above his head, and settles back at center in a poised hero stance.
+```
+
+### Clip 18 — `clip-18` — Финал вступления на UL: сбор рукава и вдох перед вокалом (00:21–00:27)
+
+```text
+Static locked-off 16:9 tripod shot, full-body wide framing, no camera movement, no zoom, no cuts. A solo male dancer in a pure white multi-layered Chinese hanfu with very wide flowing white outer sleeves, the hem floating 2-3 cm above a dark stage floor, long straight waist-length black hair worn loose with a white forehead ribbon. He holds exactly ONE prop: a pale-blue and white fabric Chinese umbrella with hanging silk tassels along the canopy edge. No fan, no sword, no chair, no other props, no other people. The umbrella and tassels always stay at least 20 cm away from his face, neck and hair, and the open canopy is tilted at a 45-degree angle forward and upward. Soft cool stage lighting, dark clean background, smooth slow elegant motion, 10 seconds, no text, no subtitles. Action: from the back-left stage zone he gently turns his torso toward center stage, lowering the spinning open umbrella slightly toward chest-waist height on a 45-degree right diagonal while his left hand gathers the wide white sleeve softly at his solar plexus, taking a calm breath and gazing forward before the first vocal line.
+```
+
+### Clip 19 — `clip-19` — Финал куплета на UR: замедление купола перед замком T5 (00:48–00:55)
+
+```text
+Static locked-off 16:9 tripod shot, full-body wide framing, no camera movement, no zoom, no cuts. A solo male dancer in a pure white multi-layered Chinese hanfu with very wide flowing white outer sleeves, the hem floating 2-3 cm above a dark stage floor, long straight waist-length black hair worn loose with a white forehead ribbon. He holds exactly ONE prop: a pale-blue and white fabric Chinese umbrella with hanging silk tassels along the canopy edge. No fan, no sword, no chair, no other props, no other people. The umbrella and tassels always stay at least 20 cm away from his face, neck and hair, and the open canopy is tilted at a 45-degree angle forward and upward. Soft cool stage lighting, dark clean background, smooth slow elegant motion, 10 seconds, no text, no subtitles. Action: standing in the back-right stage zone in a 30-degree half-profile to the audience, he gradually slows the rotation of the open tasseled umbrella until the silk tassels settle softly, brings the handle 20 cm in front of his chest, and raises his left hand gracefully toward the runner in calm preparation to furl the canopy.
+```
+
+### Clip 20 — `clip-20` — Предприпев на DR: низкая диагональ зонта и высокая дуга рукава (01:10–01:16)
+
+```text
+Static locked-off 16:9 tripod shot, full-body wide framing, no camera movement, no zoom, no cuts. A solo male dancer in a pure white multi-layered Chinese hanfu with very wide flowing white outer sleeves, the hem floating 2-3 cm above a dark stage floor, long straight waist-length black hair worn loose with a white forehead ribbon. He holds exactly ONE prop: a closed pale-blue and white fabric Chinese umbrella with hanging silk tassels held cleanly at least 20 cm away from his hem, shoulder, face and hair. No fan, no sword, no chair, no other props, no other people. Soft cool stage lighting, dark clean background, smooth slow elegant motion, 10 seconds, no text, no subtitles. Action: poised near front-right stage in a gentle half-turn, he lowers the closed tasseled umbrella in his right hand into a clean forward-downward diagonal line while his left arm sweeps its wide white silk sleeve in a large slow lyrical arc high above his left shoulder, his chest and gaze following the rising sleeve.
+```
+
+### Clip 21 — `clip-21` — Протокол А (финал): открытие взгляда, поклон 15° и уход (02:02–02:05+)
+
+```text
+Static locked-off 16:9 tripod shot, full-body wide framing, no camera movement, no zoom, no cuts. A solo male dancer in a pure white multi-layered Chinese hanfu with very wide flowing white outer sleeves, the hem floating 2-3 cm above a dark stage floor, long straight waist-length black hair worn loose with a white forehead ribbon. He holds exactly ONE prop: a pale-blue and white fabric Chinese umbrella with hanging silk tassels along the canopy edge. No fan, no sword, no chair, no other props, no other people. The umbrella and tassels always stay at least 20 cm away from his face, neck and hair, and the open canopy is tilted at a 45-degree angle forward and upward. Soft cool stage lighting, dark clean background, smooth slow elegant motion, 10 seconds, no text, no subtitles. Action: holding motionless at center stage behind the softly spinning umbrella canopy for two serene beats, he lowers and shifts the open umbrella slightly to his right at 45 degrees to reveal a composed gaze, performs a dignified 15-degree torso bow toward the audience, and glides calmly toward the right stage exit.
+```
+
+### Clip 22 — `clip-22` — Протокол Б (финал): жест у сердца, вуаль купола и уход в ЗТМ (01:57–02:05)
+
+```text
+Static locked-off 16:9 tripod shot, full-body wide framing, no camera movement, no zoom, no cuts. A solo male dancer in a pure white multi-layered Chinese hanfu with very wide flowing white outer sleeves, the hem floating 2-3 cm above a dark stage floor, long straight waist-length black hair worn loose with a white forehead ribbon. He holds exactly ONE prop: a pale-blue and white fabric Chinese umbrella with hanging silk tassels along the canopy edge. No fan, no sword, no chair, no other props, no other people. The umbrella and tassels always stay at least 20 cm away from his face, neck and hair, and the open canopy is tilted at a 45-degree angle forward and upward. Soft cool stage lighting gradually dimming to deep stage twilight at the very end, dark clean background, smooth slow elegant motion, 10 seconds, no text, no subtitles. Action: standing at center stage, his left hand completes a gentle arc across his chest as he slowly lowers the softly spinning open umbrella forward-downward to 20 cm before his face, concealing his silhouette in complete stillness as the stage light softly fades.
 ```

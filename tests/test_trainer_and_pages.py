@@ -1,5 +1,8 @@
 import json
 import re
+import shutil
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -49,8 +52,20 @@ PROMPT_KEYWORDS = (
     "tripod",
     "full-body",
     "20 cm",
-    "45-degree",
 )
+ANGLE_KEYWORDS = ("45-degree", "diagonal")
+CLIP_TOTAL = 22
+EXPECTED_ALT_CLIPS = {
+    "1.1": ["clip-05", "clip-13"],
+    "1.2": ["clip-18"],
+    "2.1": ["clip-08", "clip-14"],
+    "2.2": ["clip-19"],
+    "3.1": ["clip-16"],
+    "3.2": ["clip-20"],
+    "4.1": ["clip-10", "clip-17"],
+    "4.2": ["clip-04", "clip-15", "clip-21", "clip-22"],
+}
+DRILL_PROTOCOL_CLIPS = ("clip-05", "clip-12", "clip-13", "clip-21", "clip-22")
 
 
 def load_trainer_data() -> dict:
@@ -110,15 +125,16 @@ class TestTrainerData(unittest.TestCase):
             [f"T{i}" for i in range(1, 8)],
         )
 
-    def test_twelve_clips_with_prompts(self) -> None:
+    def test_twenty_two_clips_with_prompts(self) -> None:
         clips = self.data["clips"]
-        self.assertEqual(len(clips), 12)
+        self.assertEqual(len(clips), CLIP_TOTAL)
         technique_ids = {t["id"] for t in self.data["techniques"]}
         for index, clip in enumerate(clips, start=1):
             num = f"{index:02d}"
             self.assertEqual(clip["id"], f"clip-{num}")
             self.assertEqual(clip["file"], f"./clips/clip-{num}.mp4")
             self.assertEqual(clip["duration_sec"], 10)
+            self.assertEqual(clip["status"], "Сгенерирован", f"{clip['id']} status")
             for key in ("title", "status", "veo_prompt"):
                 self.assertTrue(clip[key].strip(), f"{clip['id']} empty {key}")
             self.assertTrue(clip["techniques"])
@@ -127,6 +143,10 @@ class TestTrainerData(unittest.TestCase):
             prompt_lower = prompt.lower()
             for keyword in PROMPT_KEYWORDS:
                 self.assertIn(keyword, prompt_lower, f"{clip['id']} prompt missing '{keyword}'")
+            self.assertTrue(
+                any(a in prompt_lower for a in ANGLE_KEYWORDS),
+                f"{clip['id']} prompt missing angle keyword {ANGLE_KEYWORDS}",
+            )
             self.assertRegex(prompt, r"^[\x00-\x7F]+$", f"{clip['id']} prompt must be English/ASCII")
 
     def test_segments_contiguous_and_exact(self) -> None:
@@ -159,6 +179,10 @@ class TestTrainerData(unittest.TestCase):
             self.assertTrue(set(seg["techniques"]) <= technique_ids)
             lo, hi = pic_ranges[seg["picture_id"] - 1]
             self.assertTrue(lo <= seg["start_sec"] and seg["end_sec"] <= hi)
+
+    def test_segments_wire_new_micro_phrase_clips(self) -> None:
+        actual = {s["id"]: s["alt_clip_ids"] for s in self.data["segments"]}
+        self.assertEqual(actual, EXPECTED_ALT_CLIPS)
 
     def test_segment_4_1_subloops(self) -> None:
         seg = next(s for s in self.data["segments"] if s["id"] == "4.1")
@@ -197,10 +221,10 @@ class TestPagesAndDocs(unittest.TestCase):
     def test_docs_cover_clips_and_safety(self) -> None:
         for path in (VEO_DOC_PATH, CLIPS_README_PATH):
             text = path.read_text(encoding="utf-8")
-            for i in range(1, 13):
+            for i in range(1, CLIP_TOTAL + 1):
                 self.assertIn(f"clip-{i:02d}", text, f"{path.name} missing clip-{i:02d}")
         veo = VEO_DOC_PATH.read_text(encoding="utf-8")
-        for i in range(1, 13):
+        for i in range(1, CLIP_TOTAL + 1):
             self.assertIn(f"Clip {i}", veo)
         for token in ("15–20 см", "45°", "2–3 см", "4–8 счетов"):
             self.assertIn(token, veo)
@@ -310,6 +334,41 @@ class TestTrainerApp(unittest.TestCase):
         self.assertRegex(app, r"countdownSec\s*:\s*3")
         self.assertIn("AudioContext", app)
         self.assertIn("Старт", app)
+
+    def test_media_store_clip_count_is_22(self) -> None:
+        store = read(MEDIA_STORE_PATH)
+        self.assertRegex(store, r"const CLIP_COUNT\s*=\s*22;")
+        self.assertIn("clip-22", store)
+        self.assertNotIn("1..12", store)
+        self.assertNotIn("clip-12", store)
+
+    @unittest.skipUnless(shutil.which("node"), "node not available")
+    def test_extract_clip_number_covers_22_and_ignores_dates(self) -> None:
+        names = ["clip-22.mp4", "Clip 13.mp4", "22.mp4", "clip-23.mp4", "recording 2026-12-21.mp4", "clip-01.mp4"]
+        with tempfile.TemporaryDirectory() as tmp:
+            module = Path(tmp) / "media-store.mjs"
+            module.write_text(read(MEDIA_STORE_PATH), encoding="utf-8")
+            script = (
+                f"import {{extractClipNumber as f}} from {module.as_uri()!r};"
+                f"console.log(JSON.stringify({json.dumps(names)}.map((n) => f(n))));"
+            )
+            out = subprocess.run(
+                ["node", "--input-type=module", "-e", script],
+                capture_output=True, text=True, check=True,
+            ).stdout
+        self.assertEqual(json.loads(out), [22, 13, 22, None, None, 1])
+
+    def test_no_hardcoded_twelve_clip_text_in_site(self) -> None:
+        for path in (INDEX_PATH, APP_JS_PATH):
+            text = read(path)
+            self.assertNotRegex(text, r"12\s+клип", path.name)
+            self.assertNotIn("clip-01..clip-12", text)
+
+    def test_drills_offer_protocol_and_drill_clips(self) -> None:
+        app = read(APP_JS_PATH)
+        block = app[app.index("const DRILL_CLIPS"):app.index("const PROTOCOLS")]
+        for clip_id in DRILL_PROTOCOL_CLIPS:
+            self.assertIn(f'"{clip_id}"', block, f"DRILL_CLIPS missing {clip_id}")
 
     def test_media_store_indexeddb(self) -> None:
         store = read(MEDIA_STORE_PATH)
