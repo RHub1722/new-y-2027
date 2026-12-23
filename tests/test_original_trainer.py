@@ -152,5 +152,140 @@ class TestOriginalDatasetAndMedia(unittest.TestCase):
             self.assertTrue(lo <= float(info["format"]["duration"]) <= hi)
 
 
+ORIG_DIR = ROOT / "site" / "original"
+INDEX_HTML = ORIG_DIR / "index.html"
+STYLES_CSS = ORIG_DIR / "styles.css"
+APP_JS = ORIG_DIR / "js" / "app.js"
+README = ROOT / "README.md"
+SPEC_REL = "docs/superpowers/specs/2026-12-23-zen-tan-original-video-trainer-design.md"
+BASE_COMMIT = "2bf33bb"
+
+ROOT_RELATIVE_PATTERNS = [
+    r'href="/', r'src="/', r'action="/', r'poster="/', r"url\(\s*['\"]?/",
+    r'from\s+"/', r"from\s+'/", r"""import\(\s*["']/""", r"""import\s+["']/""",
+    r"""["']/(?:original|media|data|js|styles\.css|index\.html)\b""",
+]
+
+
+def git(*args):
+    return subprocess.run(["git", "-C", str(ROOT), *args],
+                          capture_output=True, text=True)
+
+
+def read_or_empty(path):
+    return path.read_text(encoding="utf-8") if path.is_file() else ""
+
+
+class TestOriginalTrainerApp(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.html = read_or_empty(INDEX_HTML)
+        cls.css = read_or_empty(STYLES_CSS)
+        cls.js = read_or_empty(APP_JS)
+        cls.data_js = read_or_empty(DATA_JS)
+
+    def test_files_exist(self):
+        for p in (INDEX_HTML, STYLES_CSS, APP_JS):
+            self.assertTrue(p.is_file(), f"{p} missing")
+
+    def test_no_root_relative_urls(self):
+        for p in (INDEX_HTML, STYLES_CSS, APP_JS, DATA_JS):
+            self.assertTrue(p.is_file(), f"{p} missing")
+            text = p.read_text(encoding="utf-8")
+            for pat in ROOT_RELATIVE_PATTERNS:
+                self.assertIsNone(re.search(pat, text), f"{p.name}: root-relative match {pat}")
+
+    def test_relative_refs_resolve(self):
+        refs = re.findall(r'(?:href|src)="(\.{1,2}/[^"#?]*)', self.html)
+        self.assertTrue(refs)
+        for ref in refs:
+            target = (ORIG_DIR / ref).resolve()
+            if ref.endswith("/"):
+                target = target / "index.html"
+            self.assertTrue(target.is_file(), f"index.html ref {ref} -> {target}")
+        self.assertIn('href="../"', self.html)
+        imports = re.findall(r"""from\s+["'](\.{1,2}/[^"']+)["']""", self.js)
+        self.assertTrue(imports)
+        for ref in imports:
+            self.assertTrue((APP_JS.parent / ref).resolve().is_file(), f"app.js import {ref}")
+
+    def test_no_upload_or_gemini_clutter(self):
+        for p in (INDEX_HTML, STYLES_CSS, APP_JS, DATA_JS):
+            text = read_or_empty(p)
+            self.assertTrue(text, f"{p.name} missing")
+            for word in ("indexedDB", "zenTanTrainerMedia", "veo_prompt", "Gemini", 'type="file"'):
+                self.assertNotIn(word, text, f"{p.name} contains {word}")
+
+    def test_isolated_local_storage_keys(self):
+        self.assertIn("zenTanOriginalProgress_v1", self.js)
+        self.assertIn("zenTanOriginalSettings_v1", self.js)
+        self.assertNotIn("zenTanTrainerProgress_v1", self.js)
+        self.assertNotIn("zenTanTrainerSettings_v1", self.js)
+
+    def test_css_mirror_zoom_touch_and_media_queries(self):
+        css = re.sub(r"\s+", " ", self.css)
+        self.assertRegex(css, r"\.is-mirrored\s*\{[^}]*scaleX\(-1\)")
+        self.assertRegex(css, r"\.is-zoomed\s*\{[^}]*scale\(1\.38\)")
+        self.assertRegex(css, r"\.is-mirrored\.is-zoomed\s*\{[^}]*scale\(-1\.38, 1\.38\)")
+        self.assertRegex(self.css, r"--tap:\s*52px")
+        self.assertIn("min-height: var(--tap)", self.css)
+        self.assertRegex(self.css, r"@media[^{]*orientation:\s*landscape")
+        self.assertRegex(self.css, r"@media[^{]*max-width")
+
+    def test_video_element(self):
+        m = re.search(r"<video\b[^>]*>", self.html)
+        self.assertIsNotNone(m)
+        tag = m.group(0)
+        for needle in ("playsinline", "webkit-playsinline", 'class="is-mirrored"',
+                       'src="./media/zen-tan-part2-126s.mp4"'):
+            self.assertIn(needle, tag)
+
+    def test_html_controls(self):
+        for mode in ("segments", "consolidate", "fullrun", "drills"):
+            self.assertIn(f'data-mode="{mode}"', self.html)
+        for sp in ("0.5", "0.75", "1"):
+            self.assertIn(f'data-speed="{sp}"', self.html)
+        for cd in ("0", "3", "5"):
+            self.assertIn(f'data-countdown="{cd}"', self.html)
+        for needle in ("🔍 Крупно", "Концертный оригинал Лю Юя · 01:52–03:58",
+                       "0 / 8 связок освоено", "← Версия 1 (ИИ-клипы)", "4×3 м"):
+            self.assertIn(needle, self.html)
+
+    def test_app_js_features(self):
+        js = self.js
+        for needle in (
+            "ORIGINAL_TRAINER_DATA", "../data/original-trainer-data.js",
+            "isMirrored: true", "isZoomed", "AudioContext", "navigator.wakeLock",
+            "!run.playing || !state.wakeLockWanted", "NotAllowedError",
+            "video.muted", "state.soundOn", "primingToken", "requestAnimationFrame",
+            "loadedmetadata", "bonus_clips", "CUT.video_file", "activeMediaFile",
+            "Ориг.", "Протокол А", "Протокол Б", "Запрещено", "Чем заменяем",
+            "visibilitychange", 'addEventListener("error"', "wasMuted",
+            "Браузер заблокировал звук — нажмите «🎵 Звук», чтобы включить",
+        ):
+            self.assertIn(needle, js)
+        for mode in ("segments", "consolidate", "fullrun", "drills"):
+            self.assertIn(f'"{mode}"', js)
+        for p in ("C", "UL", "UR", "DL", "DR"):
+            self.assertIn(f'"{p}"', self.data_js)
+
+    def test_readme_links_original_trainer(self):
+        text = README.read_text(encoding="utf-8")
+        for needle in (SPEC_REL, "site/original/index.html",
+                       "https://rhub1722.github.io/new-y-2027/original/"):
+            self.assertIn(needle, text)
+
+    def test_existing_trainer_files_untouched(self):
+        if shutil.which("git") is None:
+            self.skipTest("git not installed")
+        if git("cat-file", "-e", f"{BASE_COMMIT}^{{commit}}").returncode != 0:
+            self.skipTest(f"commit {BASE_COMMIT} unavailable (shallow clone?)")
+        changed = git("diff", "--name-only", BASE_COMMIT).stdout.split()
+        for name in changed:
+            if name.startswith("site/") and not name.startswith("site/original/"):
+                self.fail(f"existing trainer file modified: {name}")
+            self.assertNotEqual(name, "tests/test_trainer_and_pages.py")
+
+
 if __name__ == "__main__":
     unittest.main()
