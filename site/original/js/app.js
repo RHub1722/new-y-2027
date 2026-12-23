@@ -26,7 +26,7 @@ const PROTOCOLS = {
     start:
       "До музыки: подъём по ступенькам, закрытый зонт вертикально в правой руке, левой придерживаете край юбки (зазор 2–3 см). Дойти до C, спокойно встать в позу интро (зонт закрыт, T6). Кивок звукооператору — на 00:00 флейта.",
     finish:
-      "Финал 02:00–02:06: зонт за плечом на бесконтактном выносе 15–20 см, взгляд в зал, пауза 1,5–2 сек после затухания аккорда, поклон 15° корпусом, уход по ступенькам.",
+      "Финал 01:59–02:06: зонт за плечом на бесконтактном выносе 15–20 см, взгляд в зал, пауза 1,5–2 сек после затухания аккорда, поклон 15° корпусом, уход по ступенькам.",
     startShort: "Протокол А · старт: C, закрытый зонт T6, на 00:00 флейта",
     finishShort: "Протокол А · финал: зонт за плечом, пауза 1,5–2 с, поклон 15°",
   },
@@ -35,7 +35,7 @@ const PROTOCOLS = {
     start:
       "В темноте встать на C с закрытым зонтом в правой руке. На 00:00 вместе с fade-in флейты поднимается свет — вы уже в статичной позе интро.",
     finish:
-      "Финал 02:00–02:06: замереть на C, зонт за плечом на выносе 15–20 см, взгляд в зал, пауза тишины 2 сек. Стоять до полной ЗТМ, затем спокойно уйти за кулисы через UL / UR.",
+      "Финал 01:59–02:06: замереть на C, зонт за плечом на выносе 15–20 см, взгляд в зал, пауза тишины 2 сек. Стоять до полной ЗТМ, затем спокойно уйти за кулисы через UL / UR.",
     startShort: "Протокол Б · старт: в темноте на C, свет на 00:00",
     finishShort: "Протокол Б · финал: замереть на C, ждать ЗТМ, уход через UL/UR",
   },
@@ -83,12 +83,15 @@ const run = {
   startSec: 0,
   endSec: 14,
   seeking: false,
+  resumeAt: null,
 };
 
 let activeMediaFile = CUT.video_file;
 let primingToken = 0;
 let rafId = 0;
 let wakeLock = null;
+let wakeLockPending = false;
+let internalPause = false;
 let audioCtx = null;
 let toastTimer = 0;
 let shownSegId = null;
@@ -372,10 +375,11 @@ function beep(isFinal) {
 
 // ---------- Wake Lock ----------
 async function acquireWakeLock() {
-  if (!("wakeLock" in navigator) || !state.wakeLockWanted || wakeLock) return;
+  if (!("wakeLock" in navigator) || !state.wakeLockWanted || wakeLock || wakeLockPending) return;
+  wakeLockPending = true;
   try {
     const lock = await navigator.wakeLock.request("screen");
-    if (!run.playing || !state.wakeLockWanted) {
+    if (!run.playing || !state.wakeLockWanted || wakeLock) {
       lock.release().catch(() => {});
       return;
     }
@@ -385,6 +389,8 @@ async function acquireWakeLock() {
     });
   } catch (err) {
     /* не поддерживается или отклонён */
+  } finally {
+    wakeLockPending = false;
   }
 }
 
@@ -414,12 +420,13 @@ function forceMute() {
   showToast("Браузер заблокировал звук — нажмите «🎵 Звук», чтобы включить");
 }
 
-async function playVideo() {
+async function playVideo(token) {
   try {
     await video.play();
     return true;
   } catch (err) {
     if (err && err.name === "NotAllowedError") {
+      if (token !== primingToken) return false;
       if (!video.muted) forceMute();
       try {
         await video.play();
@@ -445,20 +452,38 @@ function setPlaying(on) {
   }
 }
 
+function pauseVideo() {
+  if (video.paused) return;
+  internalPause = true;
+  try {
+    video.pause();
+  } finally {
+    internalPause = false;
+  }
+}
+
 function stopRun(opts = {}) {
+  const { preserveResume = false, fromMediaEvent = false, rewind = false } = opts;
+  const t = video.currentTime;
+  run.resumeAt = preserveResume && t > run.startSec + 0.05 && t < run.endSec - 0.1 ? t : null;
   primingToken += 1;
   cancelCountdownUi();
   run.counting = false;
-  if (!video.paused) video.pause();
+  run.seeking = false;
+  if (!fromMediaEvent) pauseVideo();
   setPlaying(false);
-  if (opts.rewind) seekWhenReady(run.startSec);
+  if (rewind) seekWhenReady(run.startSec);
   renderHud();
 }
 
 /** Клик по «▶ Старт»: синхронный прайминг <video> внутри жеста, затем отсчёт и воспроизведение. */
+function resolveStartPos() {
+  return run.resumeAt != null && run.resumeAt >= run.startSec && run.resumeAt < run.endSec - 0.1 ? run.resumeAt : run.startSec;
+}
+
 function startWithCountdown() {
   if (run.playing || run.counting) {
-    stopRun();
+    stopRun({ preserveResume: true });
     return;
   }
   refreshRun();
@@ -469,10 +494,11 @@ function startWithCountdown() {
   const wasMuted = video.muted; // состояние до жеста; ниже синхронизируем с настройкой звука
   video.muted = !state.soundOn;
   syncMediaSource();
-  seekTo(run.startSec);
+  const startPos = resolveStartPos();
+  seekTo(startPos);
   applyRate();
   const primePromise = video.play();
-  if (state.countdownSec > 0) video.pause();
+  if (state.countdownSec > 0) pauseVideo();
   if (primePromise && typeof primePromise.catch === "function") {
     primePromise.catch((err) => {
       if (token !== primingToken) return;
@@ -519,16 +545,18 @@ async function beginPlayback(token) {
     stopRun();
     return;
   }
-  seekTo(run.startSec);
+  const startPos = resolveStartPos();
+  if (state.countdownSec > 0) seekTo(startPos); // без отсчёта позиция уже выставлена в жесте — без повторного seek
   applyRate();
   video.muted = !state.soundOn;
-  const started = await playVideo();
+  const started = await playVideo(token);
   if (token !== primingToken) return;
   run.counting = false;
   if (!started) {
     stopRun();
     return;
   }
+  run.resumeAt = null;
   setPlaying(true);
 }
 
@@ -563,13 +591,14 @@ function tick() {
 }
 
 function handleRangeEnd() {
+  run.resumeAt = null;
   if (state.loopEnabled) {
     run.seeking = true;
     seekTo(run.startSec); // GOP 0.5 с — возврат почти мгновенный
     if (video.paused) video.play().catch(() => {});
     renderHud(run.startSec);
   } else {
-    video.pause();
+    pauseVideo();
     seekTo(Math.min(run.endSec, effectiveEnd()));
     setPlaying(false);
     renderHud(Math.min(run.endSec, effectiveEnd()));
@@ -579,6 +608,18 @@ function handleRangeEnd() {
 
 video.addEventListener("seeked", () => {
   run.seeking = false;
+});
+
+// Внешняя пауза (наушники, экран блокировки, iOS в фоне): синхронизируем UI.
+video.addEventListener("pause", () => {
+  if (internalPause || run.seeking || !run.playing) return;
+  if (video.ended) return handleRangeEnd(); // естественный конец файла: обрабатываем как границу A–B
+  stopRun({ preserveResume: true, fromMediaEvent: true });
+});
+
+// Фоновая вкладка: rAF не работает, границу A–B проверяем по timeupdate.
+video.addEventListener("timeupdate", () => {
+  if (document.hidden && run.playing) tick();
 });
 
 video.addEventListener("ended", () => {
@@ -908,6 +949,7 @@ function renderAll() {
 /** Сменить цель (режим/связка/блок/клип): остановить, переключить источник и встать на начало. */
 function retarget() {
   stopRun();
+  run.resumeAt = null;
   syncMediaSource();
   refreshRun();
   renderAll();
@@ -990,6 +1032,7 @@ dom.playBtn.addEventListener("click", startWithCountdown);
 function restart() {
   const wasActive = run.playing || run.counting;
   stopRun();
+  run.resumeAt = null;
   refreshRun();
   seekWhenReady(run.startSec);
   renderHud(run.startSec);

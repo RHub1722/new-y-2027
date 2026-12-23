@@ -122,6 +122,9 @@ class TestOriginalDatasetAndMedia(unittest.TestCase):
         n42 = self.segments["4.2"]["safety_note"]
         self.assertIn("15–20 см", n42)
         self.assertIn("03:51–03:58", n42)
+        n32 = self.segments["3.2"]["safety_note"]
+        self.assertNotIn("не выше линии лба", n32)
+        self.assertIn("15–20 см", n32)
 
     def test_consolidation_blocks(self):
         blocks = {b["id"]: b for b in self.data["consolidation_blocks"]}
@@ -264,6 +267,13 @@ class TestOriginalTrainerApp(unittest.TestCase):
             "Браузер заблокировал звук — нажмите «🎵 Звук», чтобы включить",
         ):
             self.assertIn(needle, js)
+        for needle in ("resumeAt", "wakeLockPending", "run.seeking = false",
+                       'video.addEventListener("pause"', "document.hidden && run.playing",
+                       "if (token !== primingToken) return false;",
+                       "01:59–02:06"):
+            self.assertIn(needle, js)
+        self.assertRegex(re.sub(r"\s+", " ", self.css),
+                         r"\.stage-frame video\s*\{[^}]*transform-origin:\s*50% 44%")
         for mode in ("segments", "consolidate", "fullrun", "drills"):
             self.assertIn(f'"{mode}"', js)
         for p in ("C", "UL", "UR", "DL", "DR"):
